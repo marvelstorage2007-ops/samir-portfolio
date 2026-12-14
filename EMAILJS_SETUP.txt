@@ -1,0 +1,13 @@
+EmailJS contact form configuration
+
+The portfolio contact form is configured with the EmailJS service, template, and public key supplied by the owner.
+
+If you need to change them later, edit the three VITE_EMAILJS_* values in the .env file.
+
+After replacing the source files:
+1. Stop the Vite dev server (Ctrl+C).
+2. Run npm install if dependencies are not installed.
+3. Run npm run dev.
+4. Submit a test message from the Contact section and check the configured receiving inbox.
+
+Note: .env values beginning with VITE_ are included in the browser bundle. Only use an EmailJS Public Key here; never put a private key or account password in this file.

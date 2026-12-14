@@ -1,0 +1,9 @@
+Portfolio update: Added Student Registration and Hospital Emergency Room Dashboard projects.
+
+To use:
+1. Extract this ZIP.
+2. Replace your existing project folder with the extracted project, or copy the included src/data/portfolioData.js into your current project.
+3. Keep public/assets/profile.jpg and public/assets/resume.pdf unchanged if you already have your own copies.
+4. Run `npm run dev` in the project folder.
+
+Only project content and the featured-project count were updated. The existing layout and styling were not intentionally changed.
