@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, BriefcaseBusiness, Check, ChevronDown, Code2, Database, Download, ExternalLink, FileText, Github, GraduationCap, Linkedin, Mail, MapPin, Menu, Moon, Send, Sun, X, Phone, Award, Sparkles } from 'lucide-react'
 import data from './data/portfolioData'
 
@@ -13,6 +14,8 @@ export default function App() {
   const [formState, setFormState] = useState('idle')
   const [scrolled, setScrolled] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
+  const [activeProject, setActiveProject] = useState(null)
+  const [activeScreenshot, setActiveScreenshot] = useState(0)
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 1050)
     return () => window.clearTimeout(timer)
@@ -21,6 +24,12 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('portfolio-theme', theme)
   }, [theme])
+  useEffect(() => {
+    if (!activeProject) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [activeProject])
   useEffect(() => {
     const updateScroll = () => {
       const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight
@@ -55,6 +64,15 @@ export default function App() {
   }, [])
   const nav = [['About', '#about'], ['Skills', '#skills'], ['Experience', '#experience'], ['Projects', '#projects'], ['Education', '#education'], ['Contact', '#contact']]
   const closeMenu = () => setMenuOpen(false)
+  const openProject = (project) => { setActiveProject(project); setActiveScreenshot(0) }
+  const closeProject = () => setActiveProject(null)
+  useEffect(() => {
+    if (!activeProject) return
+    const handleKeyDown = (event) => { if (event.key === 'Escape') closeProject() }
+    document.addEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', handleKeyDown); document.body.style.overflow = '' }
+  }, [activeProject])
   const submitForm = async (e) => {
     e.preventDefault()
     setFormState('sending')
@@ -150,7 +168,8 @@ export default function App() {
 
       <section className="section-wrap content-section reveal-on-scroll" id="projects">
         <SectionHeading eyebrow="SELECTED WORK" title="Projects that tell a story." text="A closer look at how I use data tools to understand real-world datasets."/>
-        <div className="projects-grid">{data.projects.map(project => <article className="project-card" key={project.number}><div className="project-visual"><div className="project-visual-grid"/><div className="project-symbol">{project.number === '01' ? <BarChart3 size={42}/> : <Database size={42}/>}</div><span className="project-type">{project.type}</span><span className="project-number">{project.number}</span></div><div className="project-body"><div className="project-title-row"><h3>{project.name}</h3><a className="round-link" href={project.github} target="_blank" rel="noreferrer" aria-label={`Open ${project.name} on GitHub`}><ArrowUpRight size={19}/></a></div><p>{project.description}</p><div className="metric-row">{project.metrics.map(metric => <span key={metric}>{metric}</span>)}</div><div className="project-footer"><div className="tag-list">{project.tech.map(tech => <span className="tag" key={tech}>{tech}</span>)}</div><a className="github-link" href={project.github} target="_blank" rel="noreferrer"><Github size={16}/> Repository</a></div></div></article>)}</div>
+        <div className="projects-grid">{data.projects.map(project => <article className="project-card" key={project.number}><div className="project-visual"><div className="project-visual-grid"/><div className="project-symbol">{project.number === '01' ? <BarChart3 size={42}/> : <Database size={42}/>}</div><span className="project-type">{project.type}</span><span className="project-number">{project.number}</span></div><div className="project-body"><div className="project-title-row"><h3>{project.name}</h3><button type="button" className="round-link" onClick={() => openProject(project)} aria-label={`View ${project.name} details`}><ArrowUpRight size={19}/></button></div><p>{project.description}</p><div className="metric-row">{project.metrics.map(metric => <span key={metric}>{metric}</span>)}</div><div className="project-footer"><div className="tag-list">{project.tech.map(tech => <span className="tag" key={tech}>{tech}</span>)}</div><button type="button" className="github-link project-details-trigger" onClick={() => openProject(project)}>View project <ArrowRight size={16}/></button></div></div></article>)}</div>
+        {activeProject && createPortal(<div className="project-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProject() }}><section className="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-modal-title"><div className="project-modal-header"><div><span className="eyebrow">PROJECT {activeProject.number} · {activeProject.type}</span><h2 id="project-modal-title">{activeProject.name}</h2></div><button type="button" className="project-modal-close" onClick={closeProject} aria-label="Close project details"><X size={21}/></button></div><div className="project-modal-content"><div className="project-modal-preview"><div className="project-modal-image-wrap"><img src={activeProject.screenshots[activeScreenshot]} alt={`${activeProject.name} – ${activeProject.pages[activeScreenshot]}`} /></div><div className="project-modal-gallery-controls"><span>{activeProject.pages[activeScreenshot]}</span>{activeProject.screenshots.length > 1 && <div><button type="button" onClick={() => setActiveScreenshot((activeScreenshot + activeProject.screenshots.length - 1) % activeProject.screenshots.length)} aria-label="Previous dashboard page">‹</button><span>{activeScreenshot + 1} / {activeProject.screenshots.length}</span><button type="button" onClick={() => setActiveScreenshot((activeScreenshot + 1) % activeProject.screenshots.length)} aria-label="Next dashboard page">›</button></div>}</div></div><div className="project-modal-info"><p className="project-modal-description">{activeProject.description}</p><h3>Key metrics</h3><div className="project-modal-metrics">{[...activeProject.metrics, ...activeProject.extraMetrics].map(metric => <span key={metric}>{metric}</span>)}</div><h3>Dashboard insights</h3><ul>{activeProject.details.map(detail => <li key={detail}>{detail}</li>)}</ul><h3>Tools & technologies</h3><div className="tag-list">{activeProject.tech.map(tech => <span className="tag" key={tech}>{tech}</span>)}</div><a className="btn btn-secondary project-modal-repo" href={activeProject.github} target="_blank" rel="noreferrer"><Github size={17}/> View GitHub repository <ArrowUpRight size={16}/></a></div></div></section></div>, document.body)}
       </section>
 
       <section className="section-wrap content-section two-column-section reveal-on-scroll" id="education">
